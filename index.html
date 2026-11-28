@@ -9,22 +9,32 @@
     
     <style>
         body { margin: 0; padding: 0; font-family: Tahoma, sans-serif; overflow: hidden; background-color: #000; }
-        #panorama { width: 100vw; height: 100vh; }
         
-        #minimap-container {
-            position: absolute;
-            bottom: 20px;
-            left: 20px;
-            width: 350px;
-            border: 3px solid #fff;
-            border-radius: 8px;
-            box-shadow: 0 4px 20px rgba(0,0,0,0.9);
-            z-index: 1000;
-            overflow: hidden;
-            background: #333;
-            transition: all 0.3s;
+        /* ✅ کانتینر اصلی برای چیدمان عمودی */
+        #main-container {
+            display: flex;
+            flex-direction: column;
+            width: 100vw;
+            height: 100vh;
         }
-        #minimap-image { width: 100%; height: auto; display: block; opacity: 0.9; }
+
+        /* تصویر پانوراما */
+        #panorama {
+            flex: 1; /* در حالت عمودی، فضای باقیمانده را پر می‌کند */
+            width: 100%;
+            position: relative;
+        }
+
+        /* نقشه */
+        #minimap-container {
+            width: 100%;
+            height: 30vh; /* در حالت عمودی ۳۰٪ ارتفاع صفحه */
+            border-top: 3px solid #fff;
+            background: #333;
+            position: relative;
+            overflow: hidden;
+        }
+        #minimap-image { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0.9; }
         
         #marker {
             position: absolute;
@@ -58,36 +68,36 @@
             pointer-events: none;
         }
 
-        /* ✅ دکمه‌های ناوبری در چپ و راست، کوچک‌تر با متن */
+        /* ✅ دکمه‌های ناوبری: کنار هم در وسط بالا */
         #nav-buttons {
             position: absolute;
-            top: 50%;
-            width: 100%;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
             display: flex;
-            justify-content: space-between;
-            padding: 0 20px;
-            box-sizing: border-box;
+            gap: 15px;
             z-index: 2000;
-            pointer-events: none;
-            transform: translateY(-50%);
-            transition: all 0.3s;
+            background: rgba(0, 0, 0, 0.6);
+            padding: 8px 15px;
+            border-radius: 50px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
         }
 
         .nav-btn {
-            width: 60px;
-            height: 60px;
+            width: 55px;
+            height: 55px;
             border-radius: 50%;
             border: 2px solid #fff;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            font-size: 12px;
+            font-size: 10px;
             color: #fff;
             cursor: pointer;
             transition: all 0.2s;
             text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
-            pointer-events: auto;
             line-height: 1.2;
         }
 
@@ -122,7 +132,7 @@
             transform: translate(-50%, -50%) !important;
         }
 
-        /* ✅ پنل کنترل کوچک‌تر */
+        /* ✅ پنل کنترل */
         #controls-panel {
             position: absolute;
             top: 15px;
@@ -153,38 +163,80 @@
         .hidden {
             display: none !important;
         }
+
+        /* ✅ حالت گوشی افقی (Landscape) */
+        @media (orientation: landscape) {
+            #main-container {
+                flex-direction: row;
+            }
+            #panorama {
+                width: 70vw;
+                height: 100vh;
+            }
+            #minimap-container {
+                width: 30vw;
+                height: 100vh;
+                border-top: none;
+                border-left: 3px solid #fff;
+            }
+        }
+
+        /* ✅ حالت دسکتاپ: نقشه کوچک در گوشه */
+        @media (min-width: 1024px) {
+            #main-container {
+                flex-direction: row;
+            }
+            #panorama {
+                width: 100vw;
+                height: 100vh;
+            }
+            #minimap-container {
+                position: absolute;
+                bottom: 20px;
+                left: 20px;
+                width: 350px;
+                height: auto;
+                border: 3px solid #fff;
+                border-radius: 8px;
+                box-shadow: 0 4px 20px rgba(0,0,0,0.9);
+                z-index: 1000;
+            }
+            #minimap-image {
+                height: auto;
+                object-fit: contain;
+            }
+        }
     </style>
 </head>
 <body>
 
-<div id="hint">🔴 ادامه مسیر | 🔵 بازگشت</div>
+<div id="main-container">
+    <div id="panorama">
+        <div id="hint">🔴 ادامه مسیر | 🔵 بازگشت</div>
+        <div id="controls-panel">
+            <label>
+                <input type="checkbox" id="toggle-map" checked> نمایش نقشه هوایی
+            </label>
+            <label>
+                <input type="checkbox" id="toggle-nav" checked> نمایش دکمه‌های ناوبری
+            </label>
+        </div>
+        <div id="nav-buttons">
+            <button class="nav-btn backward" id="btn-backward" title="بازگشت">
+                <span class="arrow">⬇️</span>
+                <span>قبل</span>
+            </button>
+            <button class="nav-btn forward" id="btn-forward" title="ادامه مسیر">
+                <span class="arrow">⬆️</span>
+                <span>بعد</span>
+            </button>
+        </div>
+    </div>
 
-<div id="controls-panel">
-    <label>
-        <input type="checkbox" id="toggle-map" checked> نمایش نقشه هوایی
-    </label>
-    <label>
-        <input type="checkbox" id="toggle-nav" checked> نمایش دکمه‌های ناوبری
-    </label>
-</div>
-
-<!-- ✅ دکمه‌های ناوبری در چپ و راست -->
-<div id="nav-buttons">
-    <button class="nav-btn backward" id="btn-backward" title="بازگشت">
-        <span class="arrow">⬅️</span>
-        <span>قبل</span>
-    </button>
-    <button class="nav-btn forward" id="btn-forward" title="ادامه مسیر">
-        <span class="arrow">➡️</span>
-        <span>بعد</span>
-    </button>
-</div>
-
-<div id="panorama"></div>
-
-<div id="minimap-container">
-    <img src="map.jpg" id="minimap-image" alt="نقشه">
-    <div id="marker"></div>
+    <div id="minimap-container">
+        <img src="map.jpg" id="minimap-image" alt="نقشه">
+        <div id="marker"></div>
+    </div>
 </div>
 
 <script>
@@ -260,13 +312,14 @@
         };
     }
 
+    // ✅ تنظیمات Pannellum
     var viewer = pannellum.viewer('panorama', {
         "default": {
             "firstScene": "scene1",
             "sceneFadeDuration": 1000,
             "autoLoad": true,
             "showControls": true,
-            "hfov": 80, // ✅ زوم بیشتر برای پر کردن صفحه
+            "hfov": 80,
             "minHfov": 25,
             "maxHfov": 120
         },
@@ -282,7 +335,7 @@
         let yaw = viewer.getYaw();
         autoRotateInterval = setInterval(() => {
             if (!isUserInteracting) {
-                yaw += 0.3; // ✅ سرعت ۰.۳ درجه
+                yaw += 0.3;
                 viewer.setYaw(yaw, 100);
             }
         }, 100);
@@ -350,7 +403,7 @@
             setTimeout(() => {
                 viewer.loadScene(targetSceneId);
                 setTimeout(() => {
-                    viewer.setHfov(80, 500); // بازگشت به زوم اولیه
+                    viewer.setHfov(80, 500);
                     isTransitioning = false;
                 }, 500);
             }, 900);
