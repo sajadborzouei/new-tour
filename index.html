@@ -22,6 +22,7 @@
             z-index: 1000;
             overflow: hidden;
             background: #333;
+            transition: all 0.3s;
         }
         #minimap-image { width: 100%; height: auto; display: block; opacity: 0.9; }
         
@@ -57,7 +58,6 @@
             pointer-events: none;
         }
 
-        /* دکمه‌های ناوبری */
         #nav-buttons {
             position: absolute;
             top: 20px;
@@ -107,7 +107,6 @@
             transform: scale(1.1);
         }
 
-        /* هات‌اسپات نامرئی */
         .invisible-hotspot {
             opacity: 0 !important;
             width: 300px !important;
@@ -116,7 +115,6 @@
             transform: translate(-50%, -50%) !important;
         }
 
-        /* ✅ چک‌باکس‌های کنترل */
         #controls-panel {
             position: absolute;
             top: 20px;
@@ -140,13 +138,8 @@
             cursor: pointer;
         }
 
-        /* کلاس‌های مخفی‌سازی */
-        .hidden-nav {
+        .hidden {
             display: none !important;
-        }
-        .hidden-hotspot {
-            pointer-events: none !important;
-            opacity: 0 !important;
         }
     </style>
 </head>
@@ -154,13 +147,12 @@
 
 <div id="hint">🔴 ادامه مسیر | 🔵 بازگشت</div>
 
-<!-- ✅ پنل کنترل چک‌باکس -->
 <div id="controls-panel">
     <label>
-        <input type="checkbox" id="toggle-nav" checked> نمایش دکمه‌های ناوبری
+        <input type="checkbox" id="toggle-map" checked> نمایش نقشه هوایی
     </label>
     <label>
-        <input type="checkbox" id="toggle-hotspot" checked> نمایش نقاط کلیک (هات‌اسپات)
+        <input type="checkbox" id="toggle-nav" checked> نمایش دکمه‌های ناوبری
     </label>
 </div>
 
@@ -177,7 +169,7 @@
 </div>
 
 <script>
-    // ✅ داده‌های دقیق Tune برای هر عکس
+    // ✅ داده‌های Tune
     const tuneData = {
         "1.jpg": { yaw: -63.9, pitch: -2.9 },
         "2.jpg": { yaw: -61.1, pitch: -5.9 },
@@ -257,9 +249,61 @@
             "showControls": true,
             "hfov": 100,
             "minHfov": 25,
-            "maxHfov": 120
+            "maxHfov": 120,
+            "autoRotate": 0 // غیرفعال کردن چرخش خودکار پیش‌فرض
         },
         "scenes": scenes
+    });
+
+    // ✅ متغیرهای چرخش خودکار
+    let autoRotateInterval = null;
+    let isUserInteracting = false;
+
+    // تابع شروع چرخش خودکار
+    function startAutoRotate() {
+        stopAutoRotate(); // ابتدا متوقف کن
+        let yaw = viewer.getYaw();
+        autoRotateInterval = setInterval(() => {
+            if (!isUserInteracting) {
+                yaw += 0.1; // سرعت چرخش (هرچه بیشتر، سریع‌تر)
+                viewer.setYaw(yaw, 100);
+            }
+        }, 100);
+    }
+
+    // تابع توقف چرخش خودکار
+    function stopAutoRotate() {
+        if (autoRotateInterval) {
+            clearInterval(autoRotateInterval);
+            autoRotateInterval = null;
+        }
+    }
+
+    // ✅ تشخیص تعامل کاربر (توقف چرخش هنگام لمس/کلیک)
+    viewer.on('mousedown', function() {
+        isUserInteracting = true;
+        stopAutoRotate();
+    });
+    viewer.on('mouseup', function() {
+        isUserInteracting = false;
+        setTimeout(() => {
+            if (!isUserInteracting) startAutoRotate();
+        }, 3000); // ۳ ثانیه بعد از رها کردن ماوس، چرخش از سر گرفته می‌شود
+    });
+    viewer.on('touchstart', function() {
+        isUserInteracting = true;
+        stopAutoRotate();
+    });
+    viewer.on('touchend', function() {
+        isUserInteracting = false;
+        setTimeout(() => {
+            if (!isUserInteracting) startAutoRotate();
+        }, 3000);
+    });
+
+    // ✅ شروع چرخش خودکار هنگام لود هر صحنه
+    viewer.on('load', function() {
+        startAutoRotate();
     });
 
     // ✅ تاریخچه و انتقال
@@ -272,6 +316,7 @@
     function goToScene(targetSceneId, targetYaw, targetPitch) {
         if (isTransitioning) return;
         isTransitioning = true;
+        stopAutoRotate(); // توقف چرخش هنگام انتقال
 
         const currentYaw = viewer.getYaw();
         let yawDiff = targetYaw - currentYaw;
@@ -293,12 +338,12 @@
                 setTimeout(() => {
                     viewer.setHfov(100, 500);
                     isTransitioning = false;
+                    // چرخش خودکار در رویداد load شروع می‌شود
                 }, 500);
             }, 900);
         }, duration + 100);
     }
 
-    // دکمه ادامه
     document.getElementById('btn-forward').addEventListener('click', function() {
         const currentScene = viewer.getScene();
         const scenesConfig = viewer.getConfig().scenes;
@@ -312,7 +357,6 @@
         }
     });
 
-    // دکمه بازگشت
     document.getElementById('btn-backward').addEventListener('click', function() {
         if (historyStack.length > 1) {
             historyStack.pop();
@@ -324,7 +368,6 @@
         }
     });
 
-    // ✅ مختصات دقیق نقشه
     const mapCoordinates = {
         'scene1': { top: '62.8%', left: '35.0%' },
         'scene2': { top: '53.4%', left: '37.6%' },
@@ -395,7 +438,6 @@
         marker.style.transform = 'translate(-50%, -50%) rotate(0deg)';
     }, 100);
 
-    // ✅ پیش‌بارگذاری
     setTimeout(function() {
         var scenesConfig = viewer.getConfig().scenes;
         for (var key in scenesConfig) {
@@ -406,25 +448,22 @@
         }
     }, 3000);
 
-    // ✅ چک‌باکس‌های کنترل
-    document.getElementById('toggle-nav').addEventListener('change', function() {
-        const navButtons = document.getElementById('nav-buttons');
+    document.getElementById('toggle-map').addEventListener('change', function() {
+        const minimap = document.getElementById('minimap-container');
         if (this.checked) {
-            navButtons.classList.remove('hidden-nav');
+            minimap.classList.remove('hidden');
         } else {
-            navButtons.classList.add('hidden-nav');
+            minimap.classList.add('hidden');
         }
     });
 
-    document.getElementById('toggle-hotspot').addEventListener('change', function() {
-        const hotspots = document.querySelectorAll('.invisible-hotspot');
-        hotspots.forEach(function(hotspot) {
-            if (this.checked) {
-                hotspot.classList.remove('hidden-hotspot');
-            } else {
-                hotspot.classList.add('hidden-hotspot');
-            }
-        }, this);
+    document.getElementById('toggle-nav').addEventListener('change', function() {
+        const navButtons = document.getElementById('nav-buttons');
+        if (this.checked) {
+            navButtons.classList.remove('hidden');
+        } else {
+            navButtons.classList.add('hidden');
+        }
     });
 </script>
 
