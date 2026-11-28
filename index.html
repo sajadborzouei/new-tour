@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>تور مجازی ثبت‌نام - دانشگاه علوم پزشکی یاسوج</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.css"/>
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.js"></script>
+    
+    <style>
+        body { margin: 0; padding: 0; font-family: Tahoma, sans-serif; overflow: hidden; background-color: #000; }
+        #panorama { width: 100vw; height: 100vh; }
+        
+        #minimap-container {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            width: 350px;
+            border: 3px solid #fff;
+            border-radius: 8px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.9);
+            z-index: 1000;
+            overflow: hidden;
+            background: #333;
+        }
+        #minimap-image { width: 100%; height: auto; display: block; opacity: 0.9; }
+        
+        #marker {
+            position: absolute;
+            width: 0; 
+            height: 0; 
+            border-left: 10px solid transparent;
+            border-right: 10px solid transparent;
+            border-bottom: 25px solid #ff0000;
+            transform: translate(-50%, -50%) rotate(0deg);
+            transition: all 0.5s ease;
+            top: 85%; left: 15%;
+            filter: drop-shadow(0 0 5px rgba(255,0,0,0.8));
+            z-index: 1001;
+        }
+        #marker::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: -2px;
+            width: 4px;
+            height: 10px;
+            background: #fff;
+            border-radius: 2px;
+        }
+        
+        #hint {
+            position: absolute; top: 15px; right: 15px;
+            background: rgba(0,0,0,0.7); color: #fff;
+            padding: 8px 15px; border-radius: 5px;
+            z-index: 1000; font-size: 14px;
+            pointer-events: none;
+        }
+
+        #nav-buttons {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 20px;
+            z-index: 2000;
+            background: rgba(0, 0, 0, 0.6);
+            padding: 10px 20px;
+            border-radius: 50px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+        }
+
+        .nav-btn {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            border: 3px solid #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 35px;
+            color: #fff;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .nav-btn.forward {
+            background-color: rgba(255, 0, 0, 0.8);
+            box-shadow: 0 0 20px rgba(255,0,0,0.9);
+        }
+        .nav-btn.forward:hover {
+            background-color: rgba(255, 0, 0, 1);
+            transform: scale(1.1);
+        }
+
+        .nav-btn.backward {
+            background-color: rgba(0, 102, 255, 0.8);
+            box-shadow: 0 0 20px rgba(0,102,255,0.9);
+        }
+        .nav-btn.backward:hover {
+            background-color: rgba(0, 102, 255, 1);
+            transform: scale(1.1);
+        }
+
+        .invisible-hotspot {
+            opacity: 0 !important;
+            width: 300px !important;
+            height: 300px !important;
+            cursor: pointer;
+            transform: translate(-50%, -50%) !important;
+        }
+    </style>
+</head>
+<body>
+
+<div id="hint">🔴 ادامه مسیر | 🔵 بازگشت</div>
+
+<div id="nav-buttons">
+    <button class="nav-btn forward" id="btn-forward" title="ادامه مسیر">➡️</button>
+    <button class="nav-btn backward" id="btn-backward" title="بازگشت">⬅️</button>
+</div>
+
+<div id="panorama"></div>
+
+<div id="minimap-container">
+    <img src="map.jpg" id="minimap-image" alt="نقشه">
+    <div id="marker"></div>
+</div>
+
+<script>
+    // ✅ ساخت داینامیک ۳۱ صحنه
+    const totalScenes = 31;
+    const scenes = {};
+    
+    for (let i = 1; i <= totalScenes; i++) {
+        const sceneId = `scene${i}`;
+        const imageName = `${i}.jpg`;
+        const nextSceneId = i < totalScenes ? `scene${i+1}` : null;
+        
+        const hotSpots = [];
+        if (nextSceneId) {
+            hotSpots.push({
+                "pitch": 0,
+                "yaw": 0,
+                "type": "scene",
+                "text": "",
+                "sceneId": nextSceneId,
+                "cssClass": "invisible-hotspot"
+            });
+        } else {
+            hotSpots.push({
+                "pitch": 0,
+                "yaw": 0,
+                "type": "info",
+                "text": "📍 از تور بازدید کردید. خدانگهدار!"
+            });
+        }
+        
+        scenes[sceneId] = {
+            "title": `ایستگاه ${i}`,
+            "type": "equirectangular",
+            "panorama": imageName,
+            "yaw": 0,
+            "hotSpots": hotSpots
+        };
+    }
+
+    var viewer = pannellum.viewer('panorama', {
+        "default": {
+            "firstScene": "scene1",
+            "sceneFadeDuration": 1000,
+            "autoLoad": true,
+            "showControls": true,
+            "hfov": 100,
+            "minHfov": 30,
+            "maxHfov": 120
+        },
+        "scenes": scenes
+    });
+
+    // ✅ تاریخچه و انتقال
+    let historyStack = [];
+    let isTransitioning = false;
+    const returnYawMap = {};
+
+    historyStack.push({ sceneId: 'scene1', yaw: viewer.getYaw(), pitch: viewer.getPitch() });
+
+    function goToScene(targetSceneId, targetYaw, targetPitch) {
+        if (isTransitioning) return;
+        isTransitioning = true;
+
+        const currentYaw = viewer.getYaw();
+        let yawDiff = targetYaw - currentYaw;
+        while (yawDiff > 180) yawDiff -= 360;
+        while (yawDiff < -180) yawDiff += 360;
+        
+        const absDiff = Math.abs(yawDiff);
+        const duration = Math.min(2000, Math.max(1000, absDiff * 10));
+        
+        viewer.setYaw(targetYaw, duration);
+        
+        setTimeout(() => {
+            const currentHfov = viewer.getHfov();
+            const newHfov = Math.max(30, currentHfov / 3);
+            viewer.setHfov(newHfov, 800);
+            
+            setTimeout(() => {
+                viewer.loadScene(targetSceneId);
+                setTimeout(() => {
+                    viewer.setHfov(100, 500);
+                    isTransitioning = false;
+                }, 500);
+            }, 900);
+        }, duration + 100);
+    }
+
+    // دکمه ادامه
+    document.getElementById('btn-forward').addEventListener('click', function() {
+        const currentScene = viewer.getScene();
+        const scenesConfig = viewer.getConfig().scenes;
+        if (scenesConfig[currentScene] && scenesConfig[currentScene].hotSpots) {
+            const forwardHotspot = scenesConfig[currentScene].hotSpots.find(hs => hs.type === 'scene');
+            if (forwardHotspot) {
+                returnYawMap[forwardHotspot.sceneId] = viewer.getYaw();
+                historyStack.push({ sceneId: currentScene, yaw: viewer.getYaw(), pitch: viewer.getPitch() });
+                goToScene(forwardHotspot.sceneId, forwardHotspot.yaw, forwardHotspot.pitch);
+            }
+        }
+    });
+
+    // دکمه بازگشت
+    document.getElementById('btn-backward').addEventListener('click', function() {
+        if (historyStack.length > 1) {
+            historyStack.pop();
+            const prevEntry = historyStack[historyStack.length - 1];
+            const backYaw = returnYawMap[prevEntry.sceneId] !== undefined 
+                ? returnYawMap[prevEntry.sceneId] 
+                : prevEntry.yaw;
+            goToScene(prevEntry.sceneId, backYaw, prevEntry.pitch);
+        }
+    });
+
+    // ✅ مختصات تقریبی نقشه (برای ۳۱ صحنه)
+    const mapCoordinates = {};
+    for (let i = 1; i <= totalScenes; i++) {
+        const percent = (i - 1) / (totalScenes - 1);
+        mapCoordinates[`scene${i}`] = {
+            top: (85 - percent * 70).toFixed(1) + '%',
+            left: (15 + percent * 70).toFixed(1) + '%'
+        };
+    }
+
+    let lastTop = null;
+    let lastLeft = null;
+
+    viewer.on('scenechange', function(sceneId) {
+        const coords = mapCoordinates[sceneId];
+        if (coords) {
+            const marker = document.getElementById('marker');
+            
+            if (lastTop !== null && lastLeft !== null) {
+                const topNum = parseFloat(coords.top);
+                const leftNum = parseFloat(coords.left);
+                const lastTopNum = parseFloat(lastTop);
+                const lastLeftNum = parseFloat(lastLeft);
+                
+                const dx = leftNum - lastLeftNum;
+                const dy = topNum - lastTopNum;
+                const angle = Math.atan2(dy, dx) * (180 / Math.PI) + 90;
+                
+                marker.style.transform = `translate(-50%, -50%) rotate(${angle}deg)`;
+            }
+            
+            marker.style.top = coords.top;
+            marker.style.left = coords.left;
+            
+            lastTop = coords.top;
+            lastLeft = coords.left;
+        }
+    });
+
+    setTimeout(() => {
+        const marker = document.getElementById('marker');
+        marker.style.top = '85%';
+        marker.style.left = '15%';
+        marker.style.transform = 'translate(-50%, -50%) rotate(0deg)';
+    }, 100);
+
+    // ✅ پیش‌بارگذاری
+    setTimeout(function() {
+        var scenesConfig = viewer.getConfig().scenes;
+        for (var key in scenesConfig) {
+            if (scenesConfig[key].panorama) {
+                var img = new Image();
+                img.src = scenesConfig[key].panorama;
+            }
+        }
+    }, 3000);
+</script>
+
+</body>
+</html>
