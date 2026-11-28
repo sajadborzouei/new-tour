@@ -6,6 +6,8 @@
     <title>تور مجازی ثبت‌نام - دانشگاه علوم پزشکی یاسوج</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.css"/>
     <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.js"></script>
+    <!-- کتابخانه JSZip برای ساخت فایل ZIP -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
     
     <style>
         body { margin: 0; padding: 0; font-family: Tahoma, sans-serif; overflow: hidden; background-color: #000; }
@@ -115,6 +117,7 @@
             transform: translate(-50%, -50%) !important;
         }
 
+        /* ✅ پنل کنترل */
         #controls-panel {
             position: absolute;
             top: 20px;
@@ -138,6 +141,24 @@
             cursor: pointer;
         }
 
+        /* ✅ دکمه دانلود */
+        #download-btn {
+            display: block;
+            width: 100%;
+            padding: 8px;
+            margin-top: 10px;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            font-family: Tahoma;
+        }
+        #download-btn:hover {
+            background: #45a049;
+        }
+
         .hidden {
             display: none !important;
         }
@@ -154,6 +175,7 @@
     <label>
         <input type="checkbox" id="toggle-nav" checked> نمایش دکمه‌های ناوبری
     </label>
+    <button id="download-btn" onclick="downloadTour()">📥 دانلود تور آفلاین</button>
 </div>
 
 <div id="nav-buttons">
@@ -249,8 +271,7 @@
             "showControls": true,
             "hfov": 100,
             "minHfov": 25,
-            "maxHfov": 120,
-            "autoRotate": 0 // غیرفعال کردن چرخش خودکار پیش‌فرض
+            "maxHfov": 120
         },
         "scenes": scenes
     });
@@ -259,19 +280,17 @@
     let autoRotateInterval = null;
     let isUserInteracting = false;
 
-    // تابع شروع چرخش خودکار
     function startAutoRotate() {
-        stopAutoRotate(); // ابتدا متوقف کن
+        stopAutoRotate();
         let yaw = viewer.getYaw();
         autoRotateInterval = setInterval(() => {
             if (!isUserInteracting) {
-                yaw += 0.1; // سرعت چرخش (هرچه بیشتر، سریع‌تر)
+                yaw += 0.2; // ✅ سرعت دو برابر شد
                 viewer.setYaw(yaw, 100);
             }
         }, 100);
     }
 
-    // تابع توقف چرخش خودکار
     function stopAutoRotate() {
         if (autoRotateInterval) {
             clearInterval(autoRotateInterval);
@@ -279,7 +298,6 @@
         }
     }
 
-    // ✅ تشخیص تعامل کاربر (توقف چرخش هنگام لمس/کلیک)
     viewer.on('mousedown', function() {
         isUserInteracting = true;
         stopAutoRotate();
@@ -288,7 +306,7 @@
         isUserInteracting = false;
         setTimeout(() => {
             if (!isUserInteracting) startAutoRotate();
-        }, 3000); // ۳ ثانیه بعد از رها کردن ماوس، چرخش از سر گرفته می‌شود
+        }, 3000);
     });
     viewer.on('touchstart', function() {
         isUserInteracting = true;
@@ -301,7 +319,6 @@
         }, 3000);
     });
 
-    // ✅ شروع چرخش خودکار هنگام لود هر صحنه
     viewer.on('load', function() {
         startAutoRotate();
     });
@@ -316,7 +333,7 @@
     function goToScene(targetSceneId, targetYaw, targetPitch) {
         if (isTransitioning) return;
         isTransitioning = true;
-        stopAutoRotate(); // توقف چرخش هنگام انتقال
+        stopAutoRotate();
 
         const currentYaw = viewer.getYaw();
         let yawDiff = targetYaw - currentYaw;
@@ -338,7 +355,6 @@
                 setTimeout(() => {
                     viewer.setHfov(100, 500);
                     isTransitioning = false;
-                    // چرخش خودکار در رویداد load شروع می‌شود
                 }, 500);
             }, 900);
         }, duration + 100);
@@ -465,6 +481,70 @@
             navButtons.classList.add('hidden');
         }
     });
+
+    // ✅ تابع دانلود تور آفلاین
+    async function downloadTour() {
+        const zip = new JSZip();
+        
+        // ۱. دانلود فایل index.html
+        const htmlContent = document.documentElement.outerHTML;
+        zip.file("index.html", htmlContent);
+        
+        // ۲. دانلود عکس‌ها و نقشه
+        const images = [];
+        for (let i = 1; i <= 31; i++) {
+            images.push(`${i}.jpg`);
+        }
+        images.push('map.jpg');
+        
+        // ۳. دانلود کتابخانه‌های Pannellum (به صورت محلی)
+        const cssUrl = 'https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.css';
+        const jsUrl = 'https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.js';
+        
+        try {
+            // دانلود CSS
+            const cssResponse = await fetch(cssUrl);
+            const cssText = await cssResponse.text();
+            zip.file("pannellum.css", cssText);
+            
+            // دانلود JS
+            const jsResponse = await fetch(jsUrl);
+            const jsText = await jsResponse.text();
+            zip.file("pannellum.js", jsText);
+            
+            // دانلود عکس‌ها
+            for (const imgName of images) {
+                try {
+                    const imgResponse = await fetch(imgName);
+                    if (imgResponse.ok) {
+                        const blob = await imgResponse.blob();
+                        zip.file(imgName, blob);
+                    }
+                } catch (e) {
+                    console.warn(`عکس ${imgName} دانلود نشد:`, e);
+                }
+            }
+            
+            // ساخت فایل ZIP
+            const content = await zip.generateAsync({ type: "blob" });
+            
+            // دانلود فایل
+            const url = URL.createObjectURL(content);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = "tour-offline.zip";
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            alert("✅ فایل ZIP با موفقیت دانلود شد!\n\nبرای استفاده آفلاین:\n۱. فایل ZIP را از حالت فشرده خارج کنید.\n۲. روی فایل index.html دابل کلیک کنید.");
+            
+        } catch (error) {
+            console.error("خطا در ساخت ZIP:", error);
+            alert("❌ خطا در ساخت فایل ZIP. لطفاً دوباره تلاش کنید.");
+        }
+    }
 </script>
 
 </body>
