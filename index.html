@@ -34,7 +34,7 @@
             border-bottom: 25px solid #ff0000;
             transform: translate(-50%, -50%) rotate(0deg);
             transition: all 0.5s ease;
-            top: 85%; left: 15%;
+            top: 62.8%; left: 35.0%;
             filter: drop-shadow(0 0 5px rgba(255,0,0,0.8));
             z-index: 1001;
         }
@@ -57,6 +57,7 @@
             pointer-events: none;
         }
 
+        /* دکمه‌های ناوبری */
         #nav-buttons {
             position: absolute;
             top: 20px;
@@ -70,6 +71,7 @@
             border-radius: 50px;
             border: 2px solid rgba(255, 255, 255, 0.3);
             box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+            transition: all 0.3s;
         }
 
         .nav-btn {
@@ -105,6 +107,7 @@
             transform: scale(1.1);
         }
 
+        /* هات‌اسپات نامرئی */
         .invisible-hotspot {
             opacity: 0 !important;
             width: 300px !important;
@@ -112,11 +115,54 @@
             cursor: pointer;
             transform: translate(-50%, -50%) !important;
         }
+
+        /* ✅ چک‌باکس‌های کنترل */
+        #controls-panel {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            color: #fff;
+            padding: 10px 15px;
+            border-radius: 8px;
+            z-index: 3000;
+            font-size: 14px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            direction: rtl;
+        }
+        #controls-panel label {
+            display: block;
+            margin-bottom: 5px;
+            cursor: pointer;
+        }
+        #controls-panel input[type="checkbox"] {
+            margin-left: 5px;
+            cursor: pointer;
+        }
+
+        /* کلاس‌های مخفی‌سازی */
+        .hidden-nav {
+            display: none !important;
+        }
+        .hidden-hotspot {
+            pointer-events: none !important;
+            opacity: 0 !important;
+        }
     </style>
 </head>
 <body>
 
 <div id="hint">🔴 ادامه مسیر | 🔵 بازگشت</div>
+
+<!-- ✅ پنل کنترل چک‌باکس -->
+<div id="controls-panel">
+    <label>
+        <input type="checkbox" id="toggle-nav" checked> نمایش دکمه‌های ناوبری
+    </label>
+    <label>
+        <input type="checkbox" id="toggle-hotspot" checked> نمایش نقاط کلیک (هات‌اسپات)
+    </label>
+</div>
 
 <div id="nav-buttons">
     <button class="nav-btn forward" id="btn-forward" title="ادامه مسیر">➡️</button>
@@ -177,7 +223,6 @@
         
         const hotSpots = [];
         if (nextSceneId) {
-            // هات‌اسپات نامرئی با مختصات دقیق
             hotSpots.push({
                 "pitch": data.pitch,
                 "yaw": data.yaw,
@@ -199,7 +244,7 @@
             "title": `ایستگاه ${i}`,
             "type": "equirectangular",
             "panorama": imageName,
-            "yaw": data.yaw, // دوربین از ابتدا رو به مسیر
+            "yaw": data.yaw,
             "hotSpots": hotSpots
         };
     }
@@ -211,7 +256,7 @@
             "autoLoad": true,
             "showControls": true,
             "hfov": 100,
-            "minHfov": 30,
+            "minHfov": 25,
             "maxHfov": 120
         },
         "scenes": scenes
@@ -240,7 +285,7 @@
         
         setTimeout(() => {
             const currentHfov = viewer.getHfov();
-            const newHfov = Math.max(30, currentHfov / 3);
+            const newHfov = Math.max(25, currentHfov / 4);
             viewer.setHfov(newHfov, 800);
             
             setTimeout(() => {
@@ -279,15 +324,40 @@
         }
     });
 
-    // ✅ مختصات تقریبی نقشه (بعداً با map-tune-all دقیق کنید)
-    const mapCoordinates = {};
-    for (let i = 1; i <= totalScenes; i++) {
-        const percent = (i - 1) / (totalScenes - 1);
-        mapCoordinates[`scene${i}`] = {
-            top: (85 - percent * 70).toFixed(1) + '%',
-            left: (15 + percent * 70).toFixed(1) + '%'
-        };
-    }
+    // ✅ مختصات دقیق نقشه
+    const mapCoordinates = {
+        'scene1': { top: '62.8%', left: '35.0%' },
+        'scene2': { top: '53.4%', left: '37.6%' },
+        'scene3': { top: '56.5%', left: '42.7%' },
+        'scene4': { top: '48.8%', left: '50.7%' },
+        'scene5': { top: '47.2%', left: '57.8%' },
+        'scene6': { top: '44.1%', left: '63.4%' },
+        'scene7': { top: '41.8%', left: '69.7%' },
+        'scene8': { top: '39.8%', left: '77.1%' },
+        'scene9': { top: '38.0%', left: '80.3%' },
+        'scene10': { top: '43.0%', left: '80.9%' },
+        'scene11': { top: '47.0%', left: '82.2%' },
+        'scene12': { top: '42.3%', left: '80.6%' },
+        'scene13': { top: '45.5%', left: '79.6%' },
+        'scene14': { top: '42.0%', left: '80.7%' },
+        'scene15': { top: '41.5%', left: '83.2%' },
+        'scene16': { top: '37.5%', left: '80.5%' },
+        'scene17': { top: '39.2%', left: '77.3%' },
+        'scene18': { top: '39.2%', left: '76.3%' },
+        'scene19': { top: '41.5%', left: '69.3%' },
+        'scene20': { top: '43.3%', left: '64.5%' },
+        'scene21': { top: '16.9%', left: '56.5%' },
+        'scene22': { top: '3.5%', left: '66.5%' },
+        'scene23': { top: '0.1%', left: '70.3%' },
+        'scene24': { top: '3.6%', left: '65.3%' },
+        'scene25': { top: '15.7%', left: '56.1%' },
+        'scene26': { top: '42.5%', left: '63.4%' },
+        'scene27': { top: '46.2%', left: '57.5%' },
+        'scene28': { top: '48.3%', left: '50.8%' },
+        'scene29': { top: '55.6%', left: '43.2%' },
+        'scene30': { top: '53.2%', left: '37.3%' },
+        'scene31': { top: '62.4%', left: '34.5%' }
+    };
 
     let lastTop = null;
     let lastLeft = null;
@@ -320,8 +390,8 @@
 
     setTimeout(() => {
         const marker = document.getElementById('marker');
-        marker.style.top = '85%';
-        marker.style.left = '15%';
+        marker.style.top = '62.8%';
+        marker.style.left = '35.0%';
         marker.style.transform = 'translate(-50%, -50%) rotate(0deg)';
     }, 100);
 
@@ -335,6 +405,27 @@
             }
         }
     }, 3000);
+
+    // ✅ چک‌باکس‌های کنترل
+    document.getElementById('toggle-nav').addEventListener('change', function() {
+        const navButtons = document.getElementById('nav-buttons');
+        if (this.checked) {
+            navButtons.classList.remove('hidden-nav');
+        } else {
+            navButtons.classList.add('hidden-nav');
+        }
+    });
+
+    document.getElementById('toggle-hotspot').addEventListener('change', function() {
+        const hotspots = document.querySelectorAll('.invisible-hotspot');
+        hotspots.forEach(function(hotspot) {
+            if (this.checked) {
+                hotspot.classList.remove('hidden-hotspot');
+            } else {
+                hotspot.classList.add('hidden-hotspot');
+            }
+        }, this);
+    });
 </script>
 
 </body>
