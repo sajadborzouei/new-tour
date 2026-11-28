@@ -131,7 +131,41 @@
 </div>
 
 <script>
-    // ✅ ساخت داینامیک ۳۱ صحنه
+    // ✅ داده‌های دقیق Tune برای هر عکس
+    const tuneData = {
+        "1.jpg": { yaw: -63.9, pitch: -2.9 },
+        "2.jpg": { yaw: -61.1, pitch: -5.9 },
+        "3.jpg": { yaw: -8.1, pitch: -5.2 },
+        "4.jpg": { yaw: -124.7, pitch: -10.7 },
+        "5.jpg": { yaw: 33.0, pitch: -4.4 },
+        "6.jpg": { yaw: -126.6, pitch: -0.2 },
+        "7.jpg": { yaw: 49.6, pitch: -2.8 },
+        "8.jpg": { yaw: 44.1, pitch: 2.1 },
+        "9.jpg": { yaw: -85.7, pitch: -5.8 },
+        "10.jpg": { yaw: -58.2, pitch: -12.0 },
+        "11.jpg": { yaw: 95.4, pitch: -2.1 },
+        "12.jpg": { yaw: 25.6, pitch: -6.7 },
+        "13.jpg": { yaw: 103.2, pitch: -8.2 },
+        "14.jpg": { yaw: 119.6, pitch: 6.2 },
+        "15.jpg": { yaw: -34.0, pitch: -2.4 },
+        "16.jpg": { yaw: -159.8, pitch: -0.2 },
+        "17.jpg": { yaw: -28.7, pitch: 0.0 },
+        "18.jpg": { yaw: -140.7, pitch: 2.2 },
+        "19.jpg": { yaw: -136.9, pitch: -2.0 },
+        "20.jpg": { yaw: -171.5, pitch: -0.7 },
+        "21.jpg": { yaw: -46.7, pitch: 1.8 },
+        "22.jpg": { yaw: -44.9, pitch: -3.7 },
+        "23.jpg": { yaw: 121.1, pitch: -11.8 },
+        "24.jpg": { yaw: 117.9, pitch: -2.1 },
+        "25.jpg": { yaw: 38.5, pitch: -2.3 },
+        "26.jpg": { yaw: 52.8, pitch: -2.8 },
+        "27.jpg": { yaw: -144.3, pitch: -2.5 },
+        "28.jpg": { yaw: 60.4, pitch: -2.7 },
+        "29.jpg": { yaw: -127.4, pitch: -2.1 },
+        "30.jpg": { yaw: 31.3, pitch: -4.5 },
+        "31.jpg": { yaw: 133.3, pitch: -2.8 }
+    };
+
     const totalScenes = 31;
     const scenes = {};
     
@@ -139,12 +173,14 @@
         const sceneId = `scene${i}`;
         const imageName = `${i}.jpg`;
         const nextSceneId = i < totalScenes ? `scene${i+1}` : null;
+        const data = tuneData[imageName] || { yaw: 0, pitch: 0 };
         
         const hotSpots = [];
         if (nextSceneId) {
+            // هات‌اسپات نامرئی با مختصات دقیق
             hotSpots.push({
-                "pitch": 0,
-                "yaw": 0,
+                "pitch": data.pitch,
+                "yaw": data.yaw,
                 "type": "scene",
                 "text": "",
                 "sceneId": nextSceneId,
@@ -163,7 +199,7 @@
             "title": `ایستگاه ${i}`,
             "type": "equirectangular",
             "panorama": imageName,
-            "yaw": 0,
+            "yaw": data.yaw, // دوربین از ابتدا رو به مسیر
             "hotSpots": hotSpots
         };
     }
@@ -243,7 +279,7 @@
         }
     });
 
-    // ✅ مختصات تقریبی نقشه (برای ۳۱ صحنه)
+    // ✅ مختصات تقریبی نقشه (بعداً با map-tune-all دقیق کنید)
     const mapCoordinates = {};
     for (let i = 1; i <= totalScenes; i++) {
         const percent = (i - 1) / (totalScenes - 1);
