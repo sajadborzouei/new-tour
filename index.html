@@ -6,8 +6,6 @@
     <title>تور مجازی ثبت‌نام - دانشگاه علوم پزشکی یاسوج</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.css"/>
     <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.js"></script>
-    <!-- کتابخانه JSZip برای ساخت فایل ZIP -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
     
     <style>
         body { margin: 0; padding: 0; font-family: Tahoma, sans-serif; overflow: hidden; background-color: #000; }
@@ -55,45 +53,52 @@
         #hint {
             position: absolute; top: 15px; right: 15px;
             background: rgba(0,0,0,0.7); color: #fff;
-            padding: 8px 15px; border-radius: 5px;
-            z-index: 1000; font-size: 14px;
+            padding: 6px 12px; border-radius: 5px;
+            z-index: 1000; font-size: 12px;
             pointer-events: none;
         }
 
+        /* ✅ دکمه‌های ناوبری در چپ و راست، کوچک‌تر با متن */
         #nav-buttons {
             position: absolute;
-            top: 20px;
-            left: 50%;
-            transform: translateX(-50%);
+            top: 50%;
+            width: 100%;
             display: flex;
-            gap: 20px;
+            justify-content: space-between;
+            padding: 0 20px;
+            box-sizing: border-box;
             z-index: 2000;
-            background: rgba(0, 0, 0, 0.6);
-            padding: 10px 20px;
-            border-radius: 50px;
-            border: 2px solid rgba(255, 255, 255, 0.3);
-            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+            pointer-events: none;
+            transform: translateY(-50%);
             transition: all 0.3s;
         }
 
         .nav-btn {
-            width: 70px;
-            height: 70px;
+            width: 60px;
+            height: 60px;
             border-radius: 50%;
-            border: 3px solid #fff;
+            border: 2px solid #fff;
             display: flex;
+            flex-direction: column;
             align-items: center;
             justify-content: center;
-            font-size: 35px;
+            font-size: 12px;
             color: #fff;
             cursor: pointer;
             transition: all 0.2s;
-            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+            pointer-events: auto;
+            line-height: 1.2;
+        }
+
+        .nav-btn .arrow {
+            font-size: 20px;
+            margin-bottom: -2px;
         }
 
         .nav-btn.forward {
-            background-color: rgba(255, 0, 0, 0.8);
-            box-shadow: 0 0 20px rgba(255,0,0,0.9);
+            background-color: rgba(255, 0, 0, 0.7);
+            box-shadow: 0 0 15px rgba(255,0,0,0.8);
         }
         .nav-btn.forward:hover {
             background-color: rgba(255, 0, 0, 1);
@@ -101,8 +106,8 @@
         }
 
         .nav-btn.backward {
-            background-color: rgba(0, 102, 255, 0.8);
-            box-shadow: 0 0 20px rgba(0,102,255,0.9);
+            background-color: rgba(0, 102, 255, 0.7);
+            box-shadow: 0 0 15px rgba(0,102,255,0.8);
         }
         .nav-btn.backward:hover {
             background-color: rgba(0, 102, 255, 1);
@@ -117,46 +122,32 @@
             transform: translate(-50%, -50%) !important;
         }
 
-        /* ✅ پنل کنترل */
+        /* ✅ پنل کنترل کوچک‌تر */
         #controls-panel {
             position: absolute;
-            top: 20px;
-            left: 20px;
+            top: 15px;
+            left: 15px;
             background: rgba(0, 0, 0, 0.7);
             color: #fff;
-            padding: 10px 15px;
-            border-radius: 8px;
+            padding: 8px 12px;
+            border-radius: 6px;
             z-index: 3000;
-            font-size: 14px;
-            border: 2px solid rgba(255, 255, 255, 0.3);
+            font-size: 11px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
             direction: rtl;
+            max-width: 180px;
         }
         #controls-panel label {
-            display: block;
-            margin-bottom: 5px;
+            display: flex;
+            align-items: center;
+            margin-bottom: 3px;
             cursor: pointer;
+            white-space: nowrap;
         }
         #controls-panel input[type="checkbox"] {
             margin-left: 5px;
             cursor: pointer;
-        }
-
-        /* ✅ دکمه دانلود */
-        #download-btn {
-            display: block;
-            width: 100%;
-            padding: 8px;
-            margin-top: 10px;
-            background: #4CAF50;
-            color: white;
-            border: none;
-            border-radius: 5px;
-            cursor: pointer;
-            font-size: 14px;
-            font-family: Tahoma;
-        }
-        #download-btn:hover {
-            background: #45a049;
+            transform: scale(0.8);
         }
 
         .hidden {
@@ -175,12 +166,18 @@
     <label>
         <input type="checkbox" id="toggle-nav" checked> نمایش دکمه‌های ناوبری
     </label>
-    <button id="download-btn" onclick="downloadTour()">📥 دانلود تور آفلاین</button>
 </div>
 
+<!-- ✅ دکمه‌های ناوبری در چپ و راست -->
 <div id="nav-buttons">
-    <button class="nav-btn forward" id="btn-forward" title="ادامه مسیر">➡️</button>
-    <button class="nav-btn backward" id="btn-backward" title="بازگشت">⬅️</button>
+    <button class="nav-btn backward" id="btn-backward" title="بازگشت">
+        <span class="arrow">⬅️</span>
+        <span>قبل</span>
+    </button>
+    <button class="nav-btn forward" id="btn-forward" title="ادامه مسیر">
+        <span class="arrow">➡️</span>
+        <span>بعد</span>
+    </button>
 </div>
 
 <div id="panorama"></div>
@@ -269,7 +266,7 @@
             "sceneFadeDuration": 1000,
             "autoLoad": true,
             "showControls": true,
-            "hfov": 100,
+            "hfov": 80, // ✅ زوم بیشتر برای پر کردن صفحه
             "minHfov": 25,
             "maxHfov": 120
         },
@@ -285,7 +282,7 @@
         let yaw = viewer.getYaw();
         autoRotateInterval = setInterval(() => {
             if (!isUserInteracting) {
-                yaw += 0.2; // ✅ سرعت دو برابر شد
+                yaw += 0.3; // ✅ سرعت ۰.۳ درجه
                 viewer.setYaw(yaw, 100);
             }
         }, 100);
@@ -353,7 +350,7 @@
             setTimeout(() => {
                 viewer.loadScene(targetSceneId);
                 setTimeout(() => {
-                    viewer.setHfov(100, 500);
+                    viewer.setHfov(80, 500); // بازگشت به زوم اولیه
                     isTransitioning = false;
                 }, 500);
             }, 900);
@@ -481,70 +478,6 @@
             navButtons.classList.add('hidden');
         }
     });
-
-    // ✅ تابع دانلود تور آفلاین
-    async function downloadTour() {
-        const zip = new JSZip();
-        
-        // ۱. دانلود فایل index.html
-        const htmlContent = document.documentElement.outerHTML;
-        zip.file("index.html", htmlContent);
-        
-        // ۲. دانلود عکس‌ها و نقشه
-        const images = [];
-        for (let i = 1; i <= 31; i++) {
-            images.push(`${i}.jpg`);
-        }
-        images.push('map.jpg');
-        
-        // ۳. دانلود کتابخانه‌های Pannellum (به صورت محلی)
-        const cssUrl = 'https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.css';
-        const jsUrl = 'https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.js';
-        
-        try {
-            // دانلود CSS
-            const cssResponse = await fetch(cssUrl);
-            const cssText = await cssResponse.text();
-            zip.file("pannellum.css", cssText);
-            
-            // دانلود JS
-            const jsResponse = await fetch(jsUrl);
-            const jsText = await jsResponse.text();
-            zip.file("pannellum.js", jsText);
-            
-            // دانلود عکس‌ها
-            for (const imgName of images) {
-                try {
-                    const imgResponse = await fetch(imgName);
-                    if (imgResponse.ok) {
-                        const blob = await imgResponse.blob();
-                        zip.file(imgName, blob);
-                    }
-                } catch (e) {
-                    console.warn(`عکس ${imgName} دانلود نشد:`, e);
-                }
-            }
-            
-            // ساخت فایل ZIP
-            const content = await zip.generateAsync({ type: "blob" });
-            
-            // دانلود فایل
-            const url = URL.createObjectURL(content);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = "tour-offline.zip";
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-            
-            alert("✅ فایل ZIP با موفقیت دانلود شد!\n\nبرای استفاده آفلاین:\n۱. فایل ZIP را از حالت فشرده خارج کنید.\n۲. روی فایل index.html دابل کلیک کنید.");
-            
-        } catch (error) {
-            console.error("خطا در ساخت ZIP:", error);
-            alert("❌ خطا در ساخت فایل ZIP. لطفاً دوباره تلاش کنید.");
-        }
-    }
 </script>
 
 </body>
